@@ -79,3 +79,37 @@ def test_append_fine_chunks_uses_primary_doc_ids_only(monkeypatch):
     )
     assert len(calls) >= 1
     assert calls[0] == list(scope.primary_doc_ids)
+
+
+def test_search_rag_chunk_rows_returns_chunk_vector(monkeypatch):
+    """Регрессия: без вектора чанка основной путь лекции заново эмбеддит пул."""
+    from knowledge_engine.src.adapters.db.embed_model_guard import expected_embed_model
+    from knowledge_engine.src.adapters.db.rag_chunks_schema import (
+        COL_CHUNK_VECTOR,
+        COL_EMBED_MODEL,
+    )
+    from knowledge_engine.src.shared import vector_store as vs_mod
+
+    seen: dict[str, object] = {}
+
+    class _FakeStore:
+        async def search_similar(self, *_args, include_vector=False, **_kwargs):
+            seen["include_vector"] = include_vector
+            row = {"doc_id": "d1", "_score": 0.9, COL_EMBED_MODEL: expected_embed_model()}
+            if include_vector:
+                row["_vector"] = [0.1, 0.2]
+            return [row]
+
+    class _FakeEmb:
+        def embed_query(self, _text):
+            return [1.0, 0.0]
+
+    async def _active():
+        return _FakeStore()
+
+    monkeypatch.setattr(vs_mod, "_get_active_vector_store", _active)
+    store = VectorStore.__new__(VectorStore)
+    store._embeddings = _FakeEmb()
+    out = asyncio.run(store.search_rag_chunk_rows("q", limit=5))
+    assert seen["include_vector"] is True
+    assert out and out[0][COL_CHUNK_VECTOR] == [0.1, 0.2]

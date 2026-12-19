@@ -976,8 +976,14 @@ class VectorStore:
             qv.tolist(),
             limit=limit,
             doc_id_filter=allow or None,
+            # Вектор чанка хранится в колонке embedding, а не в payload: без него
+            # основной путь лекции заново эмбеддит весь пул и уходит в таймаут.
+            include_vector=True,
         )
         results = [r for r in results if row_matches_embed_model(r)]
+        for row in results:
+            if COL_CHUNK_VECTOR not in row and row.get("_vector") is not None:
+                row[COL_CHUNK_VECTOR] = row["_vector"]
 
         # --- Early exit: score + hard cutoff BEFORE any CE/MMR / Lite context ---
         penalty = max(0.0, min(1.0, float(relevance_penalty)))
