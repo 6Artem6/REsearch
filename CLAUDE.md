@@ -83,6 +83,21 @@
 - UI: `TUTOR_PIPELINES` → `SKILL_TREE_UI`.
 - Dev/operations: `DEV_RUNBOOK` → `DOCKER_LAYOUT` → `SCRIPTS`.
 
+## Skills (`.claude/skills/`)
+
+Процедуры, которые нужны не в каждой задаче, вынесены в skills и
+подгружаются по ситуации:
+
+- `ke-change-workflow` — цикл любой правки кода: правила → docs → тесты →
+  линт → какие docs обновить → 5-секционный отчёт. Перед финальным
+  сообщением о сделанной работе.
+- `ke-llm-contract` — system prompts, Pydantic-контракты Gemini/Gemma,
+  валидаторы, contract retry.
+- `ke-tutor-intent` — новая кнопка, intent или тег тьютора (чек-лист из 10 шагов).
+- `ke-trace-forensics` — разбор логов, трейсов Phoenix и GlitchTip, только чтение.
+- `ke-live-check` — живая проверка без порчи `.runs/*.json` пользователя.
+- `ke-split-commits` — независимые коммиты из смешанной рабочей копии.
+
 ## Rules & Guidelines
 Перед внесением изменений ОБЯЗАТЕЛЬНО ознакомься с правилами проекта:
 - **Общие правила и гайдлайны:** прочитай файлы в `.cursor/rules/*.mdc` (или `.md`).
