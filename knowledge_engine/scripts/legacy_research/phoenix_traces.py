@@ -143,6 +143,11 @@ def _is_noise(span: SpanRow) -> bool:
     return span.name.startswith(_NOISE_SPAN_PREFIXES)
 
 
+# Gemini возвращает cached_content_token_count внутри prompt_token_count;
+# инструментор google-genai кладёт его сюда (implicit и explicit cache).
+_CACHE_READ = "prompt_details.cache_read"
+
+
 def _tokens(span: SpanRow, kind: str) -> int:
     value = span.attr(f"llm.token_count.{kind}")
     return int(value) if isinstance(value, (int, float)) else 0
@@ -249,7 +254,7 @@ def print_llm_audit(spans: list[SpanRow]) -> None:
         label = str(span.attr("ke.llm.label") or span.name)
         groups[(label, str(span.attr("llm.model_name") or "?"))].append(span)
     print(
-        f"{'label':<36} {'model':<26} {'calls':>5} {'prompt':>8} "
+        f"{'label':<36} {'model':<26} {'calls':>5} {'prompt':>8} {'cached':>8} "
         f"{'compl':>7} {'reason':>7} {'avg':>7} {'max':>7} {'err':>4}"
     )
     for (label, model), items in sorted(
@@ -259,15 +264,19 @@ def print_llm_audit(spans: list[SpanRow]) -> None:
         print(
             f"{label[:36]:<36} {model[:26]:<26} {len(items):>5} "
             f"{sum(_tokens(s, 'prompt') for s in items):>8} "
+            f"{sum(_tokens(s, _CACHE_READ) for s in items):>8} "
             f"{sum(_tokens(s, 'completion') for s in items):>7} "
             f"{sum(_tokens(s, 'completion_details.reasoning') for s in items):>7} "
             f"{sum(durations) / len(durations):>6.2f}s {max(durations):>6.2f}s "
             f"{sum(1 for s in items if s.status == 'ERROR'):>4}"
         )
     total = sum(_tokens(s, "total") for s in llm)
+    prompt = sum(_tokens(s, "prompt") for s in llm)
+    cached = sum(_tokens(s, _CACHE_READ) for s in llm)
+    cached_share = f"{cached / prompt:.0%}" if prompt else "—"
     print(
-        f"\nИтого токенов: {total} (prompt {sum(_tokens(s, 'prompt') for s in llm)}, "
-        f"completion {sum(_tokens(s, 'completion') for s in llm)}); "
+        f"\nИтого токенов: {total} (prompt {prompt}, из них из кеша {cached} "
+        f"[{cached_share}], completion {sum(_tokens(s, 'completion') for s in llm)}); "
         f"пик одновременных вызовов: {llm_peak_concurrency(llm)}\n"
     )
 

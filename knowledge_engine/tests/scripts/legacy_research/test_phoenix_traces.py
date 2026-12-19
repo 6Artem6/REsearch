@@ -54,6 +54,7 @@ _SPANS = [
             "ke.llm.label": "map",
             "llm.model_name": "gemma",
             "llm.token_count.prompt": 100,
+            "llm.token_count.prompt_details.cache_read": 60,
             "llm.token_count.completion": 20,
             "llm.token_count.total": 120,
         },
@@ -157,6 +158,7 @@ def test_full_report(fake_phoenix, capsys) -> None:
     assert "2 трейсов" in out
     assert "ChannelWrite" not in out.split("=== Стадии")[1].split("=== LLM")[0]
     assert "Итого токенов: 150" in out
+    assert "prompt 100, из них из кеша 60 [60%]" in out
     assert "пик одновременных вызовов: 2" in out
     assert "dedup.pre_map  |  TimeoutError: bge slow" in out
     assert "steering_gate1: n=1 avg_score=0.25" in out

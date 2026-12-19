@@ -158,7 +158,7 @@ python $P --phoenix --trace <trace_id> --evals       # один трейс це�
 | Флаг | Отчёт |
 |------|-------|
 | (всегда) | трейсы: корень, длительность, спаны, LLM-вызовы, токены, ошибки; стадии по имени спана (служебные `ChannelWrite<…>` скрыты); топ-N долгих |
-| `--llm-audit` | LLM по `ke.llm.label`/модели: prompt/completion/reasoning токены, avg/max латентность, пик одновременных вызовов |
+| `--llm-audit` | LLM по `ke.llm.label`/модели: prompt / cached (`llm.token_count.prompt_details.cache_read`, входит в prompt) / completion / reasoning токены, avg/max латентность, пик одновременных вызовов; в итоге — доля prompt из кеша. Cached заполняется только для Gemini (инструментор google-genai, implicit и explicit cache); у Gemma всегда 0 |
 | `--errors` | спаны ERROR с типом и текстом исключения, сводка и хронология |
 | `--evals` | оценки по имени: распределение label, средний score, худшие вердикты с пояснением, отклонённые на гейтах статьи по источникам |
 
