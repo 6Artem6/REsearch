@@ -6,7 +6,7 @@
 
 **Stack:** Python 3.10+ · FastAPI · LangGraph · Pydantic v2 · PostgreSQL + pgvector (Qdrant as fallback) · Redis · Gemini + Gemma · Ollama · React 18 / XYFlow
 
-Quick navigation: [where to read what](#-documentation-map) · [quick start](#-quick-start) · [engineering solutions and measurements](#-engineering-solutions-and-measurements)
+Quick navigation: [where to read what](#-documentation-map) · [quick start](#-quick-start) · [engineering solutions and measurements](#-engineering-solutions-and-measurements) · [quality evaluation](#-quality-evaluation)
 
 > The linked documentation is in Russian.
 
@@ -182,7 +182,30 @@ Two analysed DEEP-node runs (course "Replication and fault tolerance"): `connect
 - Most of the time is Gemma MAP (~170 s) and REDUCE (~165–225 s), followed by triage/ingest and BGE search. Stages partly overlap (up to 4 concurrent calls).
 - Call latency is driven by output size, not input size: ~340 output tokens per second on `gemini-3.1-flash-lite`. Short calls (0.4–1k in, 0.1–0.4k out) take 2–17 s.
 - In a tutor reply, about 30 s can go to local RAG and the cold load of BGE-M3 on the first request.
-- Token counts in the logs are estimates (characters / 3.5). There are no answer-quality metrics (Precision@K and the like) in the repository yet.
+- Token counts in the logs are estimates (characters / 3.5).
+
+---
+
+## 📏 Quality evaluation
+
+Measured on 18–19 Dec 2026 on the current code. Pipeline versions are reproduced as flag profiles, and dialogue quality is judged on real session logs, split into epochs by commit. The queries come from the logs rather than being invented: 63 in total, 13 lecture inputs and 50 learner messages. Relevance is labelled by pooling; the judge is `gemini-3.1-flash-lite` (the generator is `3.5-flash-lite`).
+
+**Lecture context selection** (k = 4, corpus of 123 chunks):
+
+| Version | Precision@4 | Recall@4 (pooled) | Noise share | Selection time p50 |
+|---|---|---|---|---|
+| Plain vector search | 0.20 | 0.39 | 70% | 0 ms |
+| Cross-Encoder chain | 0.58 | 0.66 | 3% | 22 s |
+| **BGE-M3 cross-attention (current main path)** | **0.45** | **0.70** | **41%** | **47 ms** |
+
+- **A regression was found and fixed.** Chunk vectors never reached the main path, so selection hit its timeout and fell back. The fix took a query from 120 s to 0.1 s and lifted lecture Precision@4 from 0.34 to 0.77.
+- **Tutor across epochs** (LLM judge, 173 judgements). Lectures with empty RAG material dropped from 64% to 0%. Lectures grounded in the material rose from 50% to 100%. Agreement between the answer evaluator and the judge rose from 67% to 100% (E1 → E2+). Empty tutor turns (10% in E3) are fixed, with none in fresh sessions.
+- **Load.** A tutor turn takes 9–12 s. The worker runs jobs one at a time: with 10 concurrent turns p95 is 42 s, and throughput is about 6–7 turns per minute.
+- **What the cut-offs did not deliver.** Cut-offs, anchor and dedup added only +0.02 Precision: the 0.30 floor sits below real scores, so "empty instead of junk" never fires on the main path. This is the next calibration candidate.
+
+Limitations: a small corpus; retrieval measured on a global pool without a node's pinned chunks; judgements come from an LLM judge (not yet checked against manual labels); the epoch data are observational.
+
+Full tables (tokens and latency per epoch, fault tolerance, model memory, AST chunking of code) and the commands to reproduce them: [EVALUATION.md](knowledge_engine/docs/EVALUATION.md).
 
 ---
 
@@ -220,6 +243,7 @@ A single catalogue with the freshness of every file: [INDEX.md](knowledge_engine
 | RAG and relevance | [RAG_GATEWAY_MODULE_3.md](knowledge_engine/docs/RAG_GATEWAY_MODULE_3.md), [LECTURE_RAG_CONTEXT.md](knowledge_engine/docs/LECTURE_RAG_CONTEXT.md), [RAG_PIPELNES.md](knowledge_engine/docs/RAG_PIPELNES.md) |
 | Article and code processing | [ARCHITECTURE_DEDUP.md](knowledge_engine/docs/ARCHITECTURE_DEDUP.md), [CODE_TRIAGE_AND_PRUNING.md](knowledge_engine/docs/CODE_TRIAGE_AND_PRUNING.md), [ARTICLE_DIAGRAMS.md](knowledge_engine/docs/ARTICLE_DIAGRAMS.md) |
 | UI | [SKILL_TREE_UI.md](knowledge_engine/docs/SKILL_TREE_UI.md) |
+| Quality and performance evaluation | [EVALUATION.md](knowledge_engine/docs/EVALUATION.md) |
 | Running and operations | [DEV_RUNBOOK.md](knowledge_engine/docs/DEV_RUNBOOK.md), [DOCKER_LAYOUT.md](knowledge_engine/docs/DOCKER_LAYOUT.md), [SCRIPTS.md](knowledge_engine/docs/SCRIPTS.md), [ENV_VARIABLES.md](knowledge_engine/docs/ENV_VARIABLES.md) |
 
 ---
@@ -228,7 +252,7 @@ A single catalogue with the freshness of every file: [INDEX.md](knowledge_engine
 
 - **Lexical search.** `hybrid_search` is currently vector-only (HNSW), so exact terms and identifiers are lost. Planned: `tsvector` plus `pg_trgm` and RRF before the Cross-Encoder.
 - **Contextual embeddings:** embed `window_summary` together with the chunk.
-- **A gold dataset and automated quality evaluation** (Precision@K, RAGAS).
+- **Calibrating the relevance floor** using [EVALUATION.md](knowledge_engine/docs/EVALUATION.md), and checking the LLM judge against manual labels.
 - **Measuring the prompt-cache effect** (`cached_content_token_count`).
 
 ## Evolution

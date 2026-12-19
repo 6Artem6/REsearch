@@ -39,6 +39,7 @@
 | [ARCHITECTURE_DEDUP.md](ARCHITECTURE_DEDUP.md) | Единые точки сбора + Pre-MAP Dedup (source-level, code_deduplicator.py) | Актуальна |
 | [DEV_RUNBOOK.md](DEV_RUNBOOK.md) / [DOCKER_LAYOUT.md](DOCKER_LAYOUT.md) | Запуск | Актуальна |
 | [OBSERVABILITY.md](OBSERVABILITY.md) | OpenTelemetry-трейсы → локальный Phoenix: API → worker → LangGraph → LLM; оценки; ошибки → GlitchTip | Актуальна (2026-11-02) |
+| [EVALUATION.md](EVALUATION.md) | Оценка качества и производительности: retrieval по профилям (Precision/Recall), LLM-судья по эпохам E1–E5, токены и задержки, нагрузка, AST-чанкинг, команды воспроизведения | Актуальна (2026-12-19) |
 | [PERFORMANCE.md](PERFORMANCE.md) | Perf: Governor, Gemma (параллельная попытка, circuit breaker, failover пула), ML Memory Guard | Узкая (Gemma — 2026-11) |
 | [FRUGAL_ROUTING.md](FRUGAL_ROUTING.md) | SLM + Gemini research | **Legacy research**, не Skill Tree |
 | [V0_3](V0_3_ARCHITECTURE.md) / [V0_6](V0_6_CURRENT_SOLUTION.md) / [V0_7](V0_7_ARCHITECTURE.md) | Исторические графы | Legacy |
