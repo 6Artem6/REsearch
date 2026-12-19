@@ -998,13 +998,183 @@ def _run_phoenix(
     )
 
 
+# ---------------------------------------------------------------------------
+# --epochs: сравнение эксплуатационных параметров между периодами (эпохами
+# проекта) по нескольким лог-файлам сразу (perf_debug.log + ротации).
+# ---------------------------------------------------------------------------
+_EPOCH_DEFAULT_EXCLUDE = ("eval_judge", "test", "unit", "paper structure/live_e2e")
+_EPOCH_EXCLUDE_PAD = timedelta(seconds=30)
+
+
+def _parse_epochs(spec: str) -> list[tuple[str, datetime]]:
+    """'E2:2026-09-04,E3:2026-09-13' → [(name, start)], отсортировано по start."""
+    out: list[tuple[str, datetime]] = []
+    for part in spec.split(","):
+        name, _, day = part.strip().partition(":")
+        if name and day:
+            out.append((name.strip(), datetime.strptime(day.strip(), "%Y-%m-%d")))
+    return sorted(out, key=lambda x: x[1])
+
+
+def _epoch_of(ts: datetime, epochs: list[tuple[str, datetime]]) -> str | None:
+    current = None
+    for name, start in epochs:
+        if ts >= start:
+            current = name
+    return current
+
+
+def _label_group(label: str) -> str:
+    """Нормализует метку вызова: без id/URL/батча, единый разделитель «/»."""
+    g = re.sub(r"\s*/\s*", "/", label.strip())
+    g = g.split(":", 1)[0]
+    g = re.sub(r"\[[^\]]*\]", "", g)
+    g = re.sub(r"[0-9a-f]{8,}", "", g)
+    return g.strip("/ ") or label
+
+
+def _pct(values: list[float], p: float) -> float | None:
+    if not values:
+        return None
+    s = sorted(values)
+    return s[min(len(s) - 1, int(round(p * (len(s) - 1))))]
+
+
+def _fmt(v: float | None, nd: int = 1) -> str:
+    return "—" if v is None else f"{v:.{nd}f}"
+
+
+def print_epoch_report(
+    paths: list[str],
+    epochs: list[tuple[str, datetime]],
+    *,
+    since: datetime | None,
+    until: datetime | None,
+    exclude: tuple[str, ...],
+    top_groups: int,
+) -> None:
+    calls: list[LLMCall] = []
+    rpm_waits: list[tuple[datetime, float, str]] = []
+    quota: list[tuple[datetime, str]] = []
+    errors: list[ErrorEvent] = []
+    seen: set[tuple[str, datetime, float]] = set()
+    for path in paths:
+        c, r, q = parse_llm_calls(path, since=since, until=until)
+        for call in c:
+            key = (call.label, call.end_ts, call.latency)
+            if key in seen:
+                continue
+            seen.add(key)
+            calls.append(call)
+        rpm_waits += r
+        quota += q
+        errors += parse_errors(path, since=since, until=until)
+    excluded = [c for c in calls if _label_group(c.label).startswith(exclude)]
+    calls = [c for c in calls if not _label_group(c.label).startswith(exclude)]
+    # Ошибки/квота не несут метку вызова: события в окнах исключённых вызовов
+    # (тесты, судья) отбрасываем по времени, чтобы не приписать их продукту.
+    windows = sorted(
+        (
+            (c.start_ts or c.end_ts - timedelta(seconds=c.latency))
+            - _EPOCH_EXCLUDE_PAD,
+            c.end_ts + _EPOCH_EXCLUDE_PAD,
+        )
+        for c in excluded
+    )
+
+    def _in_excluded(ts: datetime) -> bool:
+        return any(a <= ts <= b for a, b in windows)
+
+    quota = [(ts, t) for ts, t in quota if not _in_excluded(ts)]
+    rpm_waits = [w for w in rpm_waits if not _in_excluded(w[0])]
+    errors = [e for e in errors if not _in_excluded(e.ts)]
+
+    by_ep: dict[str, list[LLMCall]] = defaultdict(list)
+    for c in calls:
+        ep = _epoch_of(c.end_ts, epochs)
+        if ep:
+            by_ep[ep].append(c)
+    names = [n for n, _ in epochs if by_ep.get(n)]
+    print("\n=== ЭПОХИ: эксплуатационные параметры LLM-вызовов ===")
+    print(
+        f"Файлов: {len(paths)} | вызовов после исключения {exclude}: {len(calls)} | "
+        f"окон исключённых вызовов: {len(windows)} (±{_EPOCH_EXCLUDE_PAD.seconds} с, "
+        "ошибки/квота в них отброшены) | токены — оценка из GEMINI IO."
+    )
+    print(
+        "\n| Эпоха | Gemini | Gemma | Gemini p50 / p95, с | Gemma p50 / p95, с "
+        "| Вход, ток p50 | Выход, ток p50 | Макс. параллельно | Квота/429 на 100 "
+        "| RPM-ожидание, с | Ошибки схемы на 100 | Таймауты+5xx на 100 | Traceback |"
+    )
+    print("|" + " --- |" * 13)
+    for ep in names:
+        ec = by_ep[ep]
+        gem = [c for c in ec if c.provider == "gemini"]
+        gma = [c for c in ec if c.provider == "gemma"]
+        n = max(1, len(ec))
+        in_ep = lambda ts, ep=ep: _epoch_of(ts, epochs) == ep  # noqa: E731
+        q = sum(1 for ts, _ in quota if in_ep(ts))
+        waits = sum(w for ts, w, _ in rpm_waits if in_ep(ts))
+        errs = [e for e in errors if in_ep(e.ts)]
+        schema = sum(e.category.startswith("SCHEMA") for e in errs)
+        net = sum(
+            e.category in ("READ_TIMEOUT", "GEMMA_HTTP_FAIL")
+            or e.category.startswith("API_5")
+            for e in errs
+        )
+        tb = sum(e.category == "UNHANDLED_TRACEBACK" for e in errs)
+        _, max_conc, _, _ = llm_concurrency_stats(ec)
+        lat = [c.latency for c in gem]
+        glat = [c.latency for c in gma]
+        print(
+            f"| {ep} | {len(gem)} | {len(gma)} | {_fmt(_pct(lat, .5))} / {_fmt(_pct(lat, .95))} "
+            f"| {_fmt(_pct(glat, .5))} / {_fmt(_pct(glat, .95))} "
+            f"| {_fmt(_pct([c.in_tokens for c in gem if c.in_tokens], .5), 0)} "
+            f"| {_fmt(_pct([c.out_tokens for c in gem if c.out_tokens], .5), 0)} "
+            f"| {max_conc} | {100 * q / n:.1f} | {waits:.0f} | {100 * schema / n:.1f} "
+            f"| {100 * net / n:.1f} | {tb} |"
+        )
+
+    groups: dict[str, int] = defaultdict(int)
+    for c in calls:
+        groups[_label_group(c.label)] += 1
+    top = sorted(groups, key=lambda g: -groups[g])[:top_groups]
+    print(
+        "\n| Тип вызова | " + " | ".join(f"{ep}: N, p50/p95 с" for ep in names) + " |"
+    )
+    print("|" + " --- |" * (len(names) + 1))
+    for g in top:
+        cells = []
+        for ep in names:
+            lat = [c.latency for c in by_ep[ep] if _label_group(c.label) == g]
+            cells.append(
+                f"{len(lat)}, {_fmt(_pct(lat, .5))}/{_fmt(_pct(lat, .95))}"
+                if lat
+                else "—"
+            )
+        print(f"| {g} | " + " | ".join(cells) + " |")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "log_file",
-        nargs="?",
+        nargs="*",
+        default=[],
+        help="Путь к лог-файлу прогона ноды (не нужен с --phoenix); с --epochs — несколько",
+    )
+    parser.add_argument(
+        "--epochs",
         default="",
-        help="Путь к лог-файлу прогона ноды (не нужен с --phoenix)",
+        help=(
+            'Сравнение периодов по нескольким логам: "E2:2026-09-04,E3:2026-09-13,…" '
+            "(эпоха — с даты включительно до начала следующей)"
+        ),
+    )
+    parser.add_argument(
+        "--epoch-exclude",
+        default=",".join(_EPOCH_DEFAULT_EXCLUDE),
+        help="Префиксы меток вызовов, исключаемых из --epochs (через запятую)",
     )
     parser.add_argument(
         "--top", type=int, default=15, help="Сколько самых долгих событий показать"
@@ -1085,6 +1255,20 @@ def main() -> int:
 
     if args.phoenix:
         return _run_phoenix(args, since=since, until=until)
+
+    if args.epochs:
+        print_epoch_report(
+            args.log_file,
+            _parse_epochs(args.epochs),
+            since=since,
+            until=until,
+            exclude=tuple(x for x in args.epoch_exclude.split(",") if x),
+            top_groups=args.top,
+        )
+        return 0
+    if len(args.log_file) > 1:
+        parser.error("несколько log_file — только вместе с --epochs")
+    args.log_file = args.log_file[0]
 
     if args.find_run:
         if args.since or args.until:
