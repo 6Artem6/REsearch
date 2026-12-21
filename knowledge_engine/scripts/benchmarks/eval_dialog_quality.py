@@ -739,6 +739,33 @@ def cmd_export_queries(args: argparse.Namespace) -> int:
     return 0
 
 
+def pooled_metrics(
+    selected: list[str], labels: dict[str, str], k: int
+) -> dict[str, Any]:
+    """Метрики одного запроса по разметке пула (единственное место расчёта).
+
+    Правила: релевантен только ``relevant`` (``partial`` не входит ни в Precision,
+    ни в шум); Precision и шум делятся на число реально возвращённых чанков (меньше
+    k — делитель меньше; пустой ответ при наличии релевантных → 0); если в пуле нет
+    ни одного ``relevant`` — Precision/Recall не считаются, а запрос идёт в метрику
+    «пусто, когда релевантного нет» (1, если профиль ничего не вернул).
+    """
+    rel = {key for key, v in labels.items() if v == "relevant"}
+    top = list(selected[:k])
+    if not rel:
+        return {"answerable": False, "empty_when_nothing_relevant": float(not top)}
+    return {
+        "answerable": True,
+        "precision": sum(key in rel for key in top) / len(top) if top else 0.0,
+        "pooled_recall": len(rel & set(top)) / len(rel),
+        "noise_share": (
+            sum(labels.get(key) == "irrelevant" for key in top) / len(top)
+            if top
+            else 0.0
+        ),
+    }
+
+
 def cmd_judge_retrieval(args: argparse.Namespace) -> int:
     """Пулинг (как в TREC): чанки всех профилей по вопросу размечаются одним вызовом.
 
@@ -810,22 +837,11 @@ def cmd_judge_retrieval(args: argparse.Namespace) -> int:
         labels = done.get(qid, {}).get("labels")
         if labels is None:
             continue
-        rel = {k for k, v in labels.items() if v == "relevant"}
         for prof, sel in profiles.items():
-            st = stats[prof]
-            if not rel:
-                st["empty_when_nothing_relevant"].append(float(not sel))
-                continue
-            top = sel[: args.k]
-            st["precision"].append(
-                sum(k in rel for k in top) / len(top) if top else 0.0
-            )
-            st["pooled_recall"].append(len(rel & set(top)) / len(rel))
-            st["noise_share"].append(
-                sum(labels.get(k) == "irrelevant" for k in top) / len(top)
-                if top
-                else 0.0
-            )
+            m = pooled_metrics(sel, labels, args.k)
+            for name, value in m.items():
+                if name != "answerable":
+                    stats[prof][name].append(value)
     head = "| Профиль | Precision@k | Recall по пулу | Доля шума | Пусто, когда релевантного нет (N) |"
     lines = [head, "| --- | --- | --- | --- | --- |"]
     for prof in sorted(stats):
@@ -841,112 +857,6 @@ def cmd_judge_retrieval(args: argparse.Namespace) -> int:
     table = "\n".join(lines) + "\n"
     (run_dir / "retrieval_judged_summary.md").write_text(table, encoding="utf-8")
     print(table)
-    return 0
-
-
-# --------------------------------------------------------------------------- manual review
-
-
-def cmd_export_review(args: argparse.Namespace) -> int:
-    """Выборка оценённых обменов для ручной сверки: markdown для чтения + JSONL для оценок."""
-    out_dir = Path(args.out_dir)
-    rows = [
-        json.loads(x)
-        for x in (out_dir / "judgements.jsonl").read_text().splitlines()
-        if x
-    ]
-    rows = [r for r in rows if r.get("judgement")]
-    rng = random.Random(args.seed)
-    cells: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for r in rows:
-        cells[(r["kind"], r["epoch"])].append(r)
-    picked: list[dict[str, Any]] = []
-    keys = sorted(cells)
-    while len(picked) < args.n and any(cells[k] for k in keys):
-        for k in keys:
-            if cells[k] and len(picked) < args.n:
-                pool = cells[k]
-                picked.append(pool.pop(rng.randrange(len(pool))))
-    md = [
-        "# Ручная сверка LLM-судьи",
-        "",
-        "Для каждого пункта прочитайте вход и ответ, затем заполните в "
-        "`review_labels.jsonl` поле `human` теми же значениями, что у судьи "
-        "(yes/partial/no и т.п.). Вердикт судьи показан в конце пункта — "
-        "лучше смотреть на него после своей оценки.",
-        "",
-    ]
-    labels: list[str] = []
-    for i, r in enumerate(picked, 1):
-        ex = parse_exchange(TRACES_DIR / r["file"], r["kind"])
-        fields = [f for f, _ in _SUMMARY_FIELDS[r["kind"]]]
-        if r["kind"] == "sub_concept_gap":
-            fields = ["own_grade", *fields]
-        md += [
-            f"## {i}. {r['kind']} · {r['epoch']} · `{r['file']}`",
-            "",
-            "```text",
-            build_payload(ex) if ex else "(trace not found)",
-            "```",
-            "",
-            "<details><summary>Вердикт судьи</summary>",
-            "",
-            "```json",
-            json.dumps(r["judgement"], ensure_ascii=False, indent=2),
-            "```",
-            "</details>",
-            "",
-        ]
-        labels.append(
-            json.dumps(
-                {
-                    "n": i,
-                    "file": r["file"],
-                    "kind": r["kind"],
-                    "fields": fields,
-                    "human": {f: "" for f in fields},
-                    "comment": "",
-                },
-                ensure_ascii=False,
-            )
-        )
-    (out_dir / "review.md").write_text("\n".join(md), encoding="utf-8")
-    (out_dir / "review_labels.jsonl").write_text(
-        "\n".join(labels) + "\n", encoding="utf-8"
-    )
-    print(f"{len(picked)} items → {out_dir / 'review.md'} + review_labels.jsonl")
-    return 0
-
-
-def cmd_review_agreement(args: argparse.Namespace) -> int:
-    """Совпадение судьи с ручной оценкой: по полю и в целом (порог доверия 85%)."""
-    out_dir = Path(args.out_dir)
-    judged = {
-        json.loads(x)["file"]: json.loads(x)
-        for x in (out_dir / "judgements.jsonl").read_text().splitlines()
-        if x
-    }
-    per_field: dict[str, list[int]] = defaultdict(list)
-    for line in (out_dir / "review_labels.jsonl").read_text().splitlines():
-        if not line.strip():
-            continue
-        item = json.loads(line)
-        verdict = (judged.get(item["file"]) or {}).get("judgement") or {}
-        for f, human in item["human"].items():
-            if str(human).strip():
-                per_field[f"{item['kind']}.{f}"].append(
-                    int(str(human).strip() == str(verdict.get(f)))
-                )
-    total = [v for vals in per_field.values() for v in vals]
-    if not total:
-        print("в review_labels.jsonl нет заполненных полей human")
-        return 1
-    for f, vals in sorted(per_field.items()):
-        print(f"{f}: {100 * sum(vals) / len(vals):.0f}% ({sum(vals)}/{len(vals)})")
-    share = 100 * sum(total) / len(total)
-    print(
-        f"ИТОГО: {share:.0f}% ({sum(total)}/{len(total)}) — {'доверять' if share >= 85 else 'НЕ доверять'} (порог 85%)"
-    )
     return 0
 
 
@@ -971,12 +881,6 @@ def main() -> int:
     e = sub.add_parser("export-queries")
     e.add_argument("--out", required=True)
     e.add_argument("--include-tutor", action="store_true", help="+ learner messages")
-    er = sub.add_parser("export-review")
-    er.add_argument("--out-dir", required=True)
-    er.add_argument("--n", type=int, default=20)
-    er.add_argument("--seed", type=int, default=11)
-    ra = sub.add_parser("review-agreement")
-    ra.add_argument("--out-dir", required=True)
     t = sub.add_parser("trace-stats")
     t.add_argument("--out-dir", required=True)
     t.add_argument(
@@ -996,8 +900,6 @@ def main() -> int:
         "export-queries": cmd_export_queries,
         "judge-retrieval": cmd_judge_retrieval,
         "trace-stats": cmd_trace_stats,
-        "export-review": cmd_export_review,
-        "review-agreement": cmd_review_agreement,
     }
     return handlers[args.cmd](args)
 
