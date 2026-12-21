@@ -137,6 +137,13 @@ python knowledge_engine/scripts/curriculum_sources/clear_node_data.py \
 |--------|-------|------------|
 | `benchmarks/benchmark_gemma_chunk_sizes.py` | `[--file PATH\|--url URL\|--pdf PATH] [--title TEXT] [--sizes CSV] [--max-chunks N] [--overlap N] [--model ID] [--api-base URL] [--api-key KEY] [--max-out N] [--timeout 180] [--sleep 1.25] [--config-sleep 5] [--dry-run] [--json-out PATH]` | Сравнивает MAP schema success для размеров окон. Без source-ключа использует synthetic corpus; `--dry-run` только делит текст, обычный запуск расходует quota. **external/cost** |
 | `benchmarks/benchmark_pipeline_recall.py` | см. `--help` | Изолированный бенчмарк MAP+REDUCE pipeline: реальный production code path (`map_reduce_summarize_blog_outcome_async`) на одной тестовой статье — baseline-тайминг + recall knowledge_atoms. Без LanceDB/Qdrant persistence и HTML annotation/ingest-gate. Импортирует `benchmark_gemma_chunk_sizes` для общих helper'ов. **external/cost** |
+| `benchmarks/eval_retrieval.py` | `run --eval-set PATH --out-dir DIR`, `ast-compare`, `ml-memory` | Профили retrieval (версии пайплайна флагами) на наборе запросов из логов; AST против linear; память ML-моделей. Нужны БД (`rag_chunks`) и ML-веса. См. [EVALUATION.md](EVALUATION.md) |
+| `benchmarks/eval_dialog_quality.py` | `export-queries`, `judge-retrieval --run-dir DIR`, `judge --out-dir DIR`, `trace-stats` | Набор запросов из `logs/session_traces`, LLM-судья Gemini по релевантности (пулинг) и по качеству диалога по эпохам. **external/cost** (квота Gemini) |
+| `benchmarks/eval_live.py` | `copy-curricula`, `load`, `cleanup` | Живые прогоны и нагрузка на поднятом стеке. Только копии курсов `eval_copy_*`; init ноды может запустить Grounding Gate (Exa + ingest). **external/cost** |
+| `benchmarks/eval_review.py` | `sample-retrieval-review`, `export-dialog-review`, `review-agreement`, `disagreements`, `explain-metrics`, `audit-empty-pool`, `serve [--port 8777]` | Слепые выборки для ручной сверки судьи, согласие (каппа), пошаговый расчёт метрик, аудит пустого пула; `serve` — локальный веб-интерфейс разметки (127.0.0.1). Только чтение данных замеров |
+| `benchmarks/eval_review_ui.py` | (через `eval_review serve`) | Веб-интерфейс разметки на stdlib: пишет поле `human` атомарно, ключи судей не читает (кроме итога разбора после полной разметки) |
+| `benchmarks/eval_crosscheck.py` | `export-pairs`, `export-dialogs`, `sample-strata`, `claude-judge --kind K [--backend api\|claude-code] [--batch] [--ids-file F] [--redo]`, `verify-quotes`, `self-consistency`, `compare-judges`, `strata-summary`, `recompute-metrics`, `sample-adjudication`, `score-adjudication`, `audit-summary`, `estimate` | Перекрёстная проверка судьи Gemini моделью Claude вслепую (рубрики `docs/eval/`). `--backend claude-code` — через `claude -p` по подписке; `api` — Anthropic API (ключ или `ant auth login`). `estimate` — оценка стоимости без вызовов. **external/cost** |
+| `benchmarks/eval_report.py` | `record-run --name NAME`, `render-report [--check]` | Фиксация прогона перекрёстной проверки в `docs/eval/` (манифест: git SHA, модели, хеши рубрик/дампа/выборок, seed, расход Claude; сводка; метки без текстов чанков; `results_log.csv`) и таблицы EVALUATION.md между маркерами `render-report:*` из `docs/eval/summary.json`. Без вызовов моделей |
 
 ## 5. Mermaid, VLM и PDF QA (`scripts/pdf_diagrams/`)
 
@@ -204,9 +211,9 @@ python knowledge_engine/scripts/curriculum_sources/clear_node_data.py \
 + 8 Python-поддиректорий):
 
 - 18 shell-скриптов (плоско в `scripts/`);
-- 47 Python-скриптов (в `dev/`, `curriculum_sources/`, `db/`, `benchmarks/`,
+- 54 Python-скрипта (в `dev/`, `curriculum_sources/`, `db/`, `benchmarks/`,
   `pdf_diagrams/`, `search_diagnostics/`, `consensus/`, `legacy_research/`);
-- всего 65.
+- всего 72.
 
 Новый файл в `scripts/` должен получить строку здесь одновременно с добавлением
 CLI, в подходящей по теме поддиректории (для Python) или плоско в `scripts/`

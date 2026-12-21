@@ -188,7 +188,7 @@ Two analysed DEEP-node runs (course "Replication and fault tolerance"): `connect
 
 ## 📏 Quality evaluation
 
-Measured on 18–19 Dec 2026 on the current code. Pipeline versions are reproduced as flag profiles, and dialogue quality is judged on real session logs, split into epochs by commit. The queries come from the logs rather than being invented: 63 in total, 13 lecture inputs and 50 learner messages. Relevance is labelled by pooling; the judge is `gemini-3.1-flash-lite` (the generator is `3.5-flash-lite`).
+Measured on 18–19 Dec 2026 on the current code. Pipeline versions are reproduced as flag profiles, and dialogue quality is judged on real session logs, split into epochs by commit. The queries come from the logs rather than being invented: 63 in total, 13 lecture inputs and 50 learner messages. Relevance is labelled by pooling; the judge is `gemini-3.1-flash-lite` (the generator is `3.5-flash-lite`). The judge was cross-checked blind by a second model, `claude-opus-5-5`, on a stratified sample: 92% agreement on relevance (kappa 0.66); Claude is stricter, so absolute Precision under its labels is lower.
 
 **Lecture context selection** (k = 4, corpus of 123 chunks):
 
@@ -199,11 +199,11 @@ Measured on 18–19 Dec 2026 on the current code. Pipeline versions are reproduc
 | **BGE-M3 cross-attention (current main path)** | **0.45** | **0.70** | **41%** | **47 ms** |
 
 - **A regression was found and fixed.** Chunk vectors never reached the main path, so selection hit its timeout and fell back. The fix took a query from 120 s to 0.1 s and lifted lecture Precision@4 from 0.34 to 0.77.
-- **Tutor across epochs** (LLM judge, 173 judgements). Lectures with empty RAG material dropped from 64% to 0%. Lectures grounded in the material rose from 50% to 100%. Agreement between the answer evaluator and the judge rose from 67% to 100% (E1 → E2+). Empty tutor turns (10% in E3) are fixed, with none in fresh sessions.
+- **Tutor across epochs** (LLM judge, 173 judgements; Claude cross-check on 75 exchanges). Lectures with empty RAG material dropped from 64% to 0%, and both judges agree. Under Claude, the technical correctness of tutor replies rose from 20% to 73% (E1–E2 → E3–E5) and of lectures from 13% to 71%; Gemini rates every epoch at 100% and misses this growth. Agreement between the answer evaluator and the judge rose from 20% to 87% (E1 → E2–E4), but in the live E5 runs the evaluator again gives credit to off-topic answers (20%). Empty tutor turns (10% in E3) are fixed, with none in fresh sessions.
 - **Load.** A tutor turn takes 9–12 s. The worker runs jobs one at a time: with 10 concurrent turns p95 is 42 s, and throughput is about 6–7 turns per minute.
 - **What the cut-offs did not deliver.** Cut-offs, anchor and dedup added only +0.02 Precision: the 0.30 floor sits below real scores, so "empty instead of junk" never fires on the main path. This is the next calibration candidate.
 
-Limitations: a small corpus; retrieval measured on a global pool without a node's pinned chunks; judgements come from an LLM judge (not yet checked against manual labels); the epoch data are observational.
+Limitations: a small corpus; retrieval measured on a global pool without a node's pinned chunks; judgements come from LLM judges (Gemini cross-checked by Claude on a sample of 5 exchanges per type × epoch, so intervals are wide; no manual check); the epoch data are observational.
 
 Full tables (tokens and latency per epoch, fault tolerance, model memory, AST chunking of code) and the commands to reproduce them: [EVALUATION.md](knowledge_engine/docs/EVALUATION.md).
 
@@ -252,7 +252,7 @@ A single catalogue with the freshness of every file: [INDEX.md](knowledge_engine
 
 - **Lexical search.** `hybrid_search` is currently vector-only (HNSW), so exact terms and identifiers are lost. Planned: `tsvector` plus `pg_trgm` and RRF before the Cross-Encoder.
 - **Contextual embeddings:** embed `window_summary` together with the chunk.
-- **Calibrating the relevance floor** using [EVALUATION.md](knowledge_engine/docs/EVALUATION.md), and checking the LLM judge against manual labels.
+- **Calibrating the relevance floor** using [EVALUATION.md](knowledge_engine/docs/EVALUATION.md), and a manual review of the disagreements between the two LLM judges (sample and UI are ready).
 - **Measuring the prompt-cache effect** (`cached_content_token_count`).
 
 ## Evolution

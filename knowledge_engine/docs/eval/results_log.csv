@@ -1,0 +1,2 @@
+date,name,git_sha,dirty,judge_claude,n_pairs,n_dialogs,retrieval_binary_agreement,retrieval_kappa,retrieval_self_agreement,dialog_exact_agreement,dialog_self_agreement,claude_calls,tokens_in,tokens_out,usd_api_equivalent
+2026-12-21,crosscheck-2026-12-21,233e8ade0e0b,0,claude-opus-5-5 (effort medium),76,75,0.921,0.659,1.0,0.452,0.774,216,1207792,125636,7.34

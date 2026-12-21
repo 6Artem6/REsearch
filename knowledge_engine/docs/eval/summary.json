@@ -1,0 +1,678 @@
+{
+  "retrieval": {
+    "binary": {
+      "n": 76,
+      "agreement": 0.9210526315789473,
+      "kappa": 0.659
+    },
+    "three_class": {
+      "n": 76,
+      "agreement": 0.75,
+      "kappa": 0.487,
+      "confusion": {
+        "no": {
+          "no": 45,
+          "partial": 2
+        },
+        "yes": {
+          "partial": 5,
+          "yes": 7,
+          "no": 1
+        },
+        "partial": {
+          "partial": 5,
+          "no": 11
+        }
+      }
+    },
+    "yes_share": {
+      "gemini": 0.17105263157894737,
+      "claude": 0.09210526315789473
+    },
+    "self": {
+      "n": 8,
+      "agreement": 1.0,
+      "kappa": 1.0
+    },
+    "strata": {
+      "v0_vector": {
+        "n": 20,
+        "gemini": 0,
+        "claude": 0,
+        "claude_ci": [
+          0.0,
+          0.16113012549493322
+        ],
+        "gemini_ci": [
+          0.0,
+          0.16113012549493322
+        ]
+      },
+      "v1_ce": {
+        "n": 20,
+        "gemini": 5,
+        "claude": 2,
+        "claude_ci": [
+          0.027865893984153206,
+          0.30103820641179335
+        ],
+        "gemini_ci": [
+          0.11186005278940309,
+          0.4687050099580636
+        ]
+      },
+      "v2_ca": {
+        "n": 20,
+        "gemini": 3,
+        "claude": 2,
+        "claude_ci": [
+          0.027865893984153206,
+          0.30103820641179335
+        ],
+        "gemini_ci": [
+          0.05236779195949584,
+          0.36042329588695743
+        ]
+      },
+      "v4_prod": {
+        "n": 20,
+        "gemini": 5,
+        "claude": 3,
+        "claude_ci": [
+          0.05236779195949584,
+          0.36042329588695743
+        ],
+        "gemini_ci": [
+          0.11186005278940309,
+          0.4687050099580636
+        ]
+      }
+    }
+  },
+  "dialog": {
+    "per_field": {
+      "dense_material.citation_integrity": {
+        "n": 22,
+        "exact": 0.09090909090909091,
+        "best": 0.2727272727272727
+      },
+      "dense_material.concept_coverage": {
+        "n": 22,
+        "exact": 0.6818181818181818,
+        "best": 0.6818181818181818
+      },
+      "dense_material.groundedness": {
+        "n": 22,
+        "exact": 0.13636363636363635,
+        "best": 0.13636363636363635
+      },
+      "dense_material.material_noise": {
+        "n": 22,
+        "exact": 0.36363636363636365,
+        "best": 0.36363636363636365
+      },
+      "dense_material.material_relevance": {
+        "n": 22,
+        "exact": 0.8181818181818182,
+        "best": 0.8181818181818182
+      },
+      "dense_material.technical_correctness": {
+        "n": 22,
+        "exact": 0.3181818181818182,
+        "best": 0.3181818181818182
+      },
+      "sub_concept_gap.agreement": {
+        "n": 28,
+        "exact": 0.6071428571428571,
+        "best": 0.7142857142857143
+      },
+      "sub_concept_gap.feedback_usefulness": {
+        "n": 28,
+        "exact": 0.39285714285714285,
+        "best": 0.42857142857142855
+      },
+      "sub_concept_gap.own_grade": {
+        "n": 28,
+        "exact": 0.6428571428571429,
+        "best": 0.8928571428571429
+      },
+      "tutor.grounding": {
+        "n": 25,
+        "exact": 0.68,
+        "best": 0.68
+      },
+      "tutor.question_quality": {
+        "n": 25,
+        "exact": 0.32,
+        "best": 0.32
+      },
+      "tutor.responsiveness": {
+        "n": 25,
+        "exact": 0.2,
+        "best": 0.24
+      },
+      "tutor.technical_correctness": {
+        "n": 25,
+        "exact": 0.52,
+        "best": 0.52
+      }
+    },
+    "self_vs_cross": {
+      "n_fields": 31,
+      "self_exact": 0.774,
+      "cross_exact": 0.452,
+      "self_best": 0.774,
+      "cross_best": 0.548
+    },
+    "strata": {
+      "dense_material.citation_integrity.E1": {
+        "n": 5,
+        "gemini": 0.2,
+        "claude": 0.0,
+        "gemini_ok": 0.2,
+        "claude_ok": 0.0
+      },
+      "dense_material.citation_integrity.E2": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 0.0
+      },
+      "dense_material.citation_integrity.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 0.4
+      },
+      "dense_material.citation_integrity.E4": {
+        "n": 2,
+        "gemini": 0.5,
+        "claude": 0.0,
+        "gemini_ok": 0.5,
+        "claude_ok": 0.5
+      },
+      "dense_material.citation_integrity.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.concept_coverage.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 1.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.concept_coverage.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.concept_coverage.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.6,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.concept_coverage.E4": {
+        "n": 2,
+        "gemini": 1.0,
+        "claude": 0.5,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.concept_coverage.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 1.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.groundedness.E1": {
+        "n": 5,
+        "gemini": 0.4,
+        "claude": 0.0,
+        "gemini_ok": 0.4,
+        "claude_ok": 0.2
+      },
+      "dense_material.groundedness.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.groundedness.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 0.6
+      },
+      "dense_material.groundedness.E4": {
+        "n": 2,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 0.5
+      },
+      "dense_material.groundedness.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_noise.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_noise.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_noise.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 0.8
+      },
+      "dense_material.material_noise.E4": {
+        "n": 2,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_noise.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_relevance.E1": {
+        "n": 5,
+        "gemini": 0.2,
+        "claude": 0.2,
+        "gemini_ok": 0.2,
+        "claude_ok": 0.2
+      },
+      "dense_material.material_relevance.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 1.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_relevance.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.6,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_relevance.E4": {
+        "n": 2,
+        "gemini": 1.0,
+        "claude": 0.5,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.material_relevance.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.technical_correctness.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.technical_correctness.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.technical_correctness.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.technical_correctness.E4": {
+        "n": 2,
+        "gemini": 1.0,
+        "claude": 0.5,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "dense_material.technical_correctness.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.agreement.E1": {
+        "n": 5,
+        "gemini": 0.6,
+        "claude": 0.2,
+        "gemini_ok": 0.6,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.agreement.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.agreement.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 1.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.agreement.E4": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.agreement.E5": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.2,
+        "gemini_ok": 0.8,
+        "claude_ok": 0.2
+      },
+      "sub_concept_gap.feedback_usefulness.E1": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.4,
+        "gemini_ok": 0.8,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.feedback_usefulness.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.4,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.feedback_usefulness.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.feedback_usefulness.E4": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "sub_concept_gap.feedback_usefulness.E5": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.4,
+        "gemini_ok": 0.8,
+        "claude_ok": 0.8
+      },
+      "sub_concept_gap.own_grade.E1": {
+        "n": 5,
+        "gemini": 0.6,
+        "claude": 0.0,
+        "gemini_ok": 0.8,
+        "claude_ok": 0.8
+      },
+      "sub_concept_gap.own_grade.E2": {
+        "n": 5,
+        "gemini": 0.2,
+        "claude": 0.2,
+        "gemini_ok": 0.2,
+        "claude_ok": 0.2
+      },
+      "sub_concept_gap.own_grade.E3": {
+        "n": 5,
+        "gemini": 0.6,
+        "claude": 0.6,
+        "gemini_ok": 0.6,
+        "claude_ok": 0.6
+      },
+      "sub_concept_gap.own_grade.E4": {
+        "n": 5,
+        "gemini": 0.2,
+        "claude": 0.2,
+        "gemini_ok": 0.4,
+        "claude_ok": 0.4
+      },
+      "sub_concept_gap.own_grade.E5": {
+        "n": 5,
+        "gemini": 0.0,
+        "claude": 0.0,
+        "gemini_ok": 0.6,
+        "claude_ok": 0.0
+      },
+      "tutor.grounding.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.grounding.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.4,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.grounding.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.6,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.grounding.E4": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 1.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.grounding.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.6,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.question_quality.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.4,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.question_quality.E2": {
+        "n": 5,
+        "gemini": 0.6,
+        "claude": 0.0,
+        "gemini_ok": 0.6,
+        "claude_ok": 0.6
+      },
+      "tutor.question_quality.E3": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.0,
+        "gemini_ok": 0.8,
+        "claude_ok": 0.8
+      },
+      "tutor.question_quality.E4": {
+        "n": 5,
+        "gemini": 0.6,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.question_quality.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.responsiveness.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.4,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.responsiveness.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.4,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.responsiveness.E3": {
+        "n": 5,
+        "gemini": 0.8,
+        "claude": 0.0,
+        "gemini_ok": 0.8,
+        "claude_ok": 1.0
+      },
+      "tutor.responsiveness.E4": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.0,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.responsiveness.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.technical_correctness.E1": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.technical_correctness.E2": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.2,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.technical_correctness.E3": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.6,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.technical_correctness.E4": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      },
+      "tutor.technical_correctness.E5": {
+        "n": 5,
+        "gemini": 1.0,
+        "claude": 0.8,
+        "gemini_ok": 1.0,
+        "claude_ok": 1.0
+      }
+    },
+    "lecture_empty": {
+      "E1": {
+        "n": 5,
+        "gemini": 4,
+        "claude": 4
+      },
+      "E2": {
+        "n": 5,
+        "gemini": 0,
+        "claude": 0
+      },
+      "E3": {
+        "n": 5,
+        "gemini": 0,
+        "claude": 0
+      },
+      "E4": {
+        "n": 2,
+        "gemini": 0,
+        "claude": 0
+      },
+      "E5": {
+        "n": 5,
+        "gemini": 0,
+        "claude": 0
+      }
+    },
+    "e5_incorrect_cases": [
+      {
+        "file": "call-022def680c83/turn_01_sub_concept_gap_exchange.md",
+        "gemini": "incorrect",
+        "claude": "off_topic",
+        "claude_agreement": "disagree"
+      },
+      {
+        "file": "call-37a2f9c5ef9c/turn_01_sub_concept_gap_exchange.md",
+        "gemini": "incorrect",
+        "claude": "off_topic",
+        "claude_agreement": "agree"
+      },
+      {
+        "file": "call-682a089ac787/turn_01_sub_concept_gap_exchange.md",
+        "gemini": "incorrect",
+        "claude": "off_topic",
+        "claude_agreement": "disagree"
+      },
+      {
+        "file": "call-e25980602c72/turn_01_sub_concept_gap_exchange.md",
+        "gemini": "incorrect",
+        "claude": "off_topic",
+        "claude_agreement": "disagree"
+      }
+    ]
+  }
+}

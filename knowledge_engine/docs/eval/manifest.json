@@ -1,0 +1,110 @@
+{
+  "name": "crosscheck-2026-12-21",
+  "created_at": "2026-12-21T22:15:03+0500",
+  "git": {
+    "sha": "233e8ade0e0bc119741b73be7a0150c4fdf757d5",
+    "dirty": false,
+    "dirty_code_files": 0
+  },
+  "models": {
+    "embed": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+    "cross_encoder": "BAAI/bge-reranker-v2-m3",
+    "generator": [
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash-lite"
+    ],
+    "judge_gemini": [
+      "gemini-3.1-flash-lite"
+    ],
+    "judge_claude": [
+      "claude-opus-5-5 (effort medium)"
+    ]
+  },
+  "hashes": {
+    "rubric_retrieval": "d64fdb03ce1ffc8e89802de5a2f7817113ae8b59",
+    "rubric_dialog": "45677d7daab5f95a21c0e5a17bfd69c8b7c1db0e",
+    "prompt_code": "cf01083e4d912d1c5dfd59510c34ea7650eada35",
+    "db_dump": "2a762fe0f4e06425337914646b6261ba0a0a53f8",
+    "eval_set": "cad95fd5ff7f356587e5e9978bb5c004ea6935b3",
+    "pairs_export": "e1b1738f8a707678968305c8152a915879dd0cd2",
+    "dialogs_export": "4c3f7632510434ecd006264739dd9b8e8fd3d142",
+    "sample_retrieval_ids": "e24a7a12fd7e2dcc5531522d76765c2b2c5cff26",
+    "sample_dialog_ids": "21d1e565557195a835cc659a3fd80d2fadfe1d60"
+  },
+  "corpus_chunks": 123,
+  "seeds": {
+    "export_shuffle": 42,
+    "strata": 42,
+    "self_consistency": 7,
+    "adjudication": 42
+  },
+  "profiles": {
+    "v0_vector": {
+      "pipeline": "vector",
+      "env": {}
+    },
+    "v4_prod": {
+      "pipeline": "prod",
+      "env": {}
+    },
+    "v2_ca": {
+      "pipeline": "prod",
+      "env": {},
+      "legacy_keep_best": true
+    },
+    "ca_bare": {
+      "pipeline": "prod",
+      "env": {
+        "RAG_SCORE_MIN_FLOOR": "0",
+        "RAG_KNEE_DROP_RATIO": "10",
+        "RAG_ANCHOR_THRESHOLD": "1.01",
+        "RAG_CHUNK_SEMANTIC_DEDUP": "1.01"
+      }
+    },
+    "ca_cutoffs": {
+      "pipeline": "prod",
+      "env": {
+        "RAG_ANCHOR_THRESHOLD": "1.01",
+        "RAG_CHUNK_SEMANTIC_DEDUP": "1.01"
+      }
+    },
+    "ca_anchor": {
+      "pipeline": "prod",
+      "env": {
+        "RAG_CHUNK_SEMANTIC_DEDUP": "1.01"
+      }
+    },
+    "v1_ce": {
+      "pipeline": "prod",
+      "env": {
+        "LECTURE_CHUNK_CA_ENABLED": "0"
+      },
+      "legacy_keep_best": true
+    },
+    "ce_chain": {
+      "pipeline": "prod",
+      "env": {
+        "LECTURE_CHUNK_CA_ENABLED": "0"
+      }
+    }
+  },
+  "claude_usage": {
+    "calls": 216,
+    "status": {
+      "ok": 216
+    },
+    "input_tokens": 1207792,
+    "output_tokens": 125636,
+    "usd_api_equivalent": 7.34,
+    "models": [
+      "claude-opus-5-5 (effort medium)"
+    ],
+    "backends": {
+      "claude-code": 10
+    },
+    "rubric_sha1_used": [
+      "dialog:45677d7daab5f95a21c0e5a17bfd69c8b7c1db0e",
+      "retrieval:d64fdb03ce1ffc8e89802de5a2f7817113ae8b59"
+    ]
+  }
+}
